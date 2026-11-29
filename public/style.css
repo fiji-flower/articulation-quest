@@ -67,8 +67,10 @@ h2{font-size:1.35rem} h3{font-size:1rem;color:var(--accent2);text-transform:uppe
 .kana .romaji{font-size:.8rem;font-style:normal;opacity:.9}
 .kana-speak{margin-top:6px;width:100%;background:rgba(255,255,255,.12);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:.35rem .2rem;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;transition:background .15s ease}
 .kana-speak:hover{background:rgba(85,216,255,.22)}
-.word-speak{margin-top:3px;background:rgba(255,255,255,.12);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:.2rem .45rem;font-size:.62rem;letter-spacing:.06em;text-transform:uppercase;transition:background .15s ease}
-.word-speak:hover{background:rgba(85,216,255,.22)}
+.word-speak,.line-speak{background:rgba(255,255,255,.12);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:.2rem .45rem;font-size:.62rem;letter-spacing:.06em;text-transform:uppercase;transition:background .15s ease}
+.word-speak{margin-top:3px}
+.line-speak{margin-left:8px;padding:.1rem .4rem;vertical-align:middle}
+.word-speak:hover,.line-speak:hover{background:rgba(85,216,255,.22)}
 .ja-line{margin:.15rem 0;font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;color:var(--muted);font-size:.95em;line-height:1.5}.romaji-line{margin:.1rem 0;color:var(--muted);font-style:italic;font-size:.86em;line-height:1.4;opacity:.85}
 .target{color:var(--warn);font-weight:900}.beatline{display:flex;gap:10px;justify-content:center;margin:24px 0}
 .beat{width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.18)}.beat.active{background:var(--accent2);box-shadow:0 0 22px var(--accent2)}
