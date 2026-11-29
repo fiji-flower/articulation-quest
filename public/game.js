@@ -1042,7 +1042,7 @@ function startKaraoke(chars,rate,text){
  chars.forEach(c=>{total+=jpWeight(c.textContent);cum.push(total)});
  let perMora=150/Math.max(.5,rate||1);
  const indexMap=mapSpeechIndices(text||"",chars);
- let t0=0,last=-1,anchor=-1,anchorAt=0,prevIdx=0,prevAt=0;
+ let t0=0,last=-1,anchor=-1,anchorAt=0,prevIdx=0,prevAt=0,prevElapsed=null;
  const light=idx=>{
   if(idx===last) return;
   if(last>=0&&chars[last]) chars[last].classList.remove("speaking");
@@ -1070,21 +1070,24 @@ function startKaraoke(chars,rate,text){
  };
  return {
   begin:start,
-  boundary(charIndex){
+  boundary(charIndex,event){
    if(token!==karaokeToken) return;
    const idx=indexMap.get(charIndex);
    if(idx===undefined) return;
-   const now=performance.now(),ref=prevAt||t0;
-   if(ref>0&&idx>prevIdx){
-    const dw=(cum[idx-1]||0)-(cum[prevIdx-1]||0),dt=now-ref;
+   const now=performance.now();
+   const elapsed=event&&typeof event.elapsedTime==="number"&&event.elapsedTime>0?event.elapsedTime*1000:null;
+   let dt=elapsed!=null&&prevElapsed!=null?elapsed-prevElapsed:null;
+   if(!(dt>0)) dt=now-(prevAt||t0);
+   if((prevAt||t0)>0&&idx>prevIdx){
+    const dw=(cum[idx-1]||0)-(cum[prevIdx-1]||0);
     if(dw>0&&dt>120){perMora=Math.min(700,Math.max(80,dt/dw))}
    }
-   prevIdx=idx; prevAt=now; anchor=idx; anchorAt=now;
+   prevIdx=idx; prevAt=now; prevElapsed=elapsed; anchor=idx; anchorAt=now;
    start(); light(idx);
   }
  };
 }
-function bindSpeak(){document.querySelectorAll(".speakBtn").forEach(b=>b.onclick=()=>{speechSynthesis.cancel();stopKaraoke();const u=new SpeechSynthesisUtterance(b.dataset.speak);u.rate=.82;u.volume=state.settings.volume;if(b.dataset.lang){u.lang=b.dataset.lang;const v=speechSynthesis.getVoices().find(v=>v.lang.replace("_","-").toLowerCase().startsWith(b.dataset.lang.slice(0,2)));if(v)u.voice=v}if(b.dataset.lang&&b.dataset.lang.toLowerCase().startsWith("ja")){const chars=[].concat(...karaokeTargets(b).map(wrapJapanese));if(chars.length){const karaoke=startKaraoke(chars,u.rate,b.dataset.speak),token=karaokeToken;let started=false;u.onstart=()=>{started=true;karaoke.begin()};setTimeout(()=>{if(!started)karaoke.begin()},400);u.onboundary=e=>{if(e&&typeof e.charIndex==="number")karaoke.boundary(e.charIndex)};u.onend=()=>{if(token===karaokeToken)stopKaraoke()};u.onerror=()=>{if(token===karaokeToken)stopKaraoke()}}}speechSynthesis.speak(u)})}
+function bindSpeak(){document.querySelectorAll(".speakBtn").forEach(b=>b.onclick=()=>{speechSynthesis.cancel();stopKaraoke();const u=new SpeechSynthesisUtterance(b.dataset.speak);u.rate=.82;u.volume=state.settings.volume;if(b.dataset.lang){u.lang=b.dataset.lang;const v=speechSynthesis.getVoices().find(v=>v.lang.replace("_","-").toLowerCase().startsWith(b.dataset.lang.slice(0,2)));if(v)u.voice=v}if(b.dataset.lang&&b.dataset.lang.toLowerCase().startsWith("ja")){const chars=[].concat(...karaokeTargets(b).map(wrapJapanese));if(chars.length){const karaoke=startKaraoke(chars,u.rate,b.dataset.speak),token=karaokeToken;let started=false;u.onstart=()=>{started=true;karaoke.begin()};setTimeout(()=>{if(!started)karaoke.begin()},400);u.onboundary=e=>{if(e&&typeof e.charIndex==="number")karaoke.boundary(e.charIndex,e)};u.onend=()=>{if(token===karaokeToken)stopKaraoke()};u.onerror=()=>{if(token===karaokeToken)stopKaraoke()}}}speechSynthesis.speak(u)})}
 function bindRomaji(){const b=document.getElementById("romajiBtn");if(b)b.onclick=()=>{state.showRomaji=!state.showRomaji;save();renderSession()}}
 function bindBeat(){
  document.querySelectorAll(".diffBtn").forEach(b=>b.onclick=()=>{state.difficulty=b.dataset.diff;save();renderSession()})
