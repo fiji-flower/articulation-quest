@@ -1029,27 +1029,57 @@ function karaokeTargets(btn){
  if(lines.length) return lines;
  return [...card.querySelectorAll(".ja")];
 }
-function startKaraoke(chars,rate){
+function mapSpeechIndices(text,chars){
+ const map=new Map(); let j=0;
+ for(let i=0;i<text.length&&j<chars.length;i++){
+  if(text[i]===chars[j].textContent){map.set(i,j);j++}
+ }
+ return map;
+}
+function startKaraoke(chars,rate,text){
  const token=++karaokeToken; karaokeChars=chars;
  const cum=[]; let total=0;
  chars.forEach(c=>{total+=jpWeight(c.textContent);cum.push(total)});
  const perMora=150/Math.max(.5,rate||1);
- let t0=0,last=-1;
- const tick=()=>{
-  if(token!==karaokeToken) return;
-  const elapsed=performance.now()-t0;
-  let idx=cum.findIndex(v=>elapsed<=v*perMora);
-  if(idx<0) idx=chars.length-1;
-  if(idx!==last){
-   if(last>=0&&chars[last]) chars[last].classList.remove("speaking");
-   if(chars[idx]) chars[idx].classList.add("speaking");
-   last=idx;
-  }
-  karaokeRAF = elapsed<total*perMora ? requestAnimationFrame(tick) : 0;
+ const indexMap=mapSpeechIndices(text||"",chars);
+ let t0=0,last=-1,bIdx=-1,bAt=0,anchor=-1,anchorAt=0;
+ const light=idx=>{
+  if(idx===last) return;
+  if(last>=0&&chars[last]) chars[last].classList.remove("speaking");
+  if(chars[idx]) chars[idx].classList.add("speaking");
+  last=idx;
  };
- return ()=>{ if(token!==karaokeToken||t0) return; t0=performance.now(); tick(); };
+ const estimateIndex=now=>{
+  const from=anchor>=0?anchor:0;
+  const base=from>0?cum[from-1]:0;
+  const target=base+Math.max(0,now-(anchorAt||t0))/perMora;
+  let idx=from;
+  while(idx<chars.length-1&&cum[idx]<target) idx++;
+  return idx;
+ };
+ const tick=()=>{
+  if(token!==karaokeToken){karaokeRAF=0;return}
+  const now=performance.now();
+  light(bIdx>=0&&now-bAt<900?bIdx:estimateIndex(now));
+  karaokeRAF=requestAnimationFrame(tick);
+ };
+ const start=()=>{
+  if(token!==karaokeToken||t0) return;
+  t0=performance.now(); if(anchor<0) anchorAt=t0;
+  if(!karaokeRAF) karaokeRAF=requestAnimationFrame(tick);
+ };
+ return {
+  begin:start,
+  boundary(charIndex){
+   if(token!==karaokeToken) return;
+   const idx=indexMap.get(charIndex);
+   if(idx===undefined) return;
+   bIdx=idx; bAt=performance.now(); anchor=idx; anchorAt=bAt;
+   start(); light(idx);
+  }
+ };
 }
-function bindSpeak(){document.querySelectorAll(".speakBtn").forEach(b=>b.onclick=()=>{speechSynthesis.cancel();stopKaraoke();const u=new SpeechSynthesisUtterance(b.dataset.speak);u.rate=.82;u.volume=state.settings.volume;if(b.dataset.lang){u.lang=b.dataset.lang;const v=speechSynthesis.getVoices().find(v=>v.lang.replace("_","-").toLowerCase().startsWith(b.dataset.lang.slice(0,2)));if(v)u.voice=v}if(b.dataset.lang&&b.dataset.lang.toLowerCase().startsWith("ja")){const chars=[].concat(...karaokeTargets(b).map(wrapJapanese));if(chars.length){const begin=startKaraoke(chars,u.rate),token=karaokeToken;let started=false;u.onstart=()=>{started=true;begin()};setTimeout(()=>{if(!started)begin()},400);u.onend=()=>{if(token===karaokeToken)stopKaraoke()};u.onerror=()=>{if(token===karaokeToken)stopKaraoke()}}}speechSynthesis.speak(u)})}
+function bindSpeak(){document.querySelectorAll(".speakBtn").forEach(b=>b.onclick=()=>{speechSynthesis.cancel();stopKaraoke();const u=new SpeechSynthesisUtterance(b.dataset.speak);u.rate=.82;u.volume=state.settings.volume;if(b.dataset.lang){u.lang=b.dataset.lang;const v=speechSynthesis.getVoices().find(v=>v.lang.replace("_","-").toLowerCase().startsWith(b.dataset.lang.slice(0,2)));if(v)u.voice=v}if(b.dataset.lang&&b.dataset.lang.toLowerCase().startsWith("ja")){const chars=[].concat(...karaokeTargets(b).map(wrapJapanese));if(chars.length){const karaoke=startKaraoke(chars,u.rate,b.dataset.speak),token=karaokeToken;let started=false;u.onstart=()=>{started=true;karaoke.begin()};setTimeout(()=>{if(!started)karaoke.begin()},400);u.onboundary=e=>{if(e&&typeof e.charIndex==="number")karaoke.boundary(e.charIndex)};u.onend=()=>{if(token===karaokeToken)stopKaraoke()};u.onerror=()=>{if(token===karaokeToken)stopKaraoke()}}}speechSynthesis.speak(u)})}
 function bindRomaji(){const b=document.getElementById("romajiBtn");if(b)b.onclick=()=>{state.showRomaji=!state.showRomaji;save();renderSession()}}
 function bindBeat(){
  document.querySelectorAll(".diffBtn").forEach(b=>b.onclick=()=>{state.difficulty=b.dataset.diff;save();renderSession()})
