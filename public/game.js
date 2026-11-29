@@ -833,9 +833,11 @@ const kanaCharts={
 };
 
 let state = JSON.parse(localStorage.getItem("aqState")||"null") || {
-  onboarded:false,name:"Traveler",difficulty:"Calm",xp:0,streak:0,completed:[],ratings:{},recordings:{},showRomaji:false,dayStep:{},kanaScript:"hiragana",
+  onboarded:false,name:"Traveler",difficulty:"Calm",xp:0,streak:0,completed:[],ratings:{},recordings:{},showRomaji:true,romajiDefault:true,dayStep:{},kanaScript:"hiragana",
   settings:{font:16,volume:1,reducedMotion:false,contrast:"standard"},lastPlayed:null
 };
+// Romaji reads on by default; flip saved progress from the old default once.
+if(!state.romajiDefault){state.showRomaji=true;state.romajiDefault=true}
 let currentView="home", session=null, timerId=null, timerLeft=null, timerRunning=false, beatId=null, mediaRecorder=null, chunks=[], currentAudioURL=null;
 
 function save(){localStorage.setItem("aqState",JSON.stringify(state));updateHeader()}
