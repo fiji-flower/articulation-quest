@@ -78,6 +78,8 @@ h2{font-size:1.35rem} h3{font-size:1rem;color:var(--accent2);text-transform:uppe
 .beat{width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.18)}.beat.active{background:var(--accent2);box-shadow:0 0 22px var(--accent2)}
 .rating{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.rating button{background:rgba(255,255,255,.08);color:var(--text);padding:.7rem .2rem}.rating button.selected{background:var(--accent);color:#fff}
 .recorder{display:grid;gap:10px}.record-status{color:var(--muted);min-height:1.4em}
+.ab{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ab-note{margin:0;font-size:.82em;line-height:1.4}
 audio{width:100%}.notice{font-size:.85rem;color:var(--muted);line-height:1.45}
 .modal{position:fixed;inset:0;background:rgba(4,5,14,.82);display:none;align-items:center;justify-content:center;padding:18px;z-index:50}
 .modal.open{display:flex}.modal .card{max-width:560px;max-height:90vh;overflow:auto}
