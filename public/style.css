@@ -81,6 +81,11 @@ h2{font-size:1.35rem} h3{font-size:1rem;color:var(--accent2);text-transform:uppe
 .ab{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .ab-note{margin:0;font-size:.82em;line-height:1.4}
 audio{width:100%}.notice{font-size:.85rem;color:var(--muted);line-height:1.45}
+.voice-notice{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;margin:8px 0 0;padding:12px 14px;border-radius:14px;background:rgba(255,208,107,.14);border:1px solid rgba(255,208,107,.45);color:#ffe9bd;font-size:.9rem;line-height:1.45}
+.voice-notice[hidden]{display:none}
+.voice-notice p{margin:0}
+.voice-notice button{flex:none;background:rgba(255,255,255,.12);border:1px solid rgba(255,208,107,.4);color:inherit;padding:.35rem .6rem;font-size:.75rem}
+.voice-warn{color:#ffd9a1}
 .modal{position:fixed;inset:0;background:rgba(4,5,14,.82);display:none;align-items:center;justify-content:center;padding:18px;z-index:50}
 .modal.open{display:flex}.modal .card{max-width:560px;max-height:90vh;overflow:auto}
 nav{position:fixed;bottom:0;left:0;right:0;background:rgba(13,14,29,.92);backdrop-filter:blur(16px);border-top:1px solid var(--border);z-index:20;padding-bottom:env(safe-area-inset-bottom)}

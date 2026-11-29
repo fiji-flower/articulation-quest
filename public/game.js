@@ -834,7 +834,7 @@ const kanaCharts={
 
 let state = JSON.parse(localStorage.getItem("aqState")||"null") || {
   onboarded:false,name:"Traveler",difficulty:"Calm",xp:0,streak:0,completed:[],ratings:{},recordings:{},showRomaji:true,romajiDefault:true,dayStep:{},kanaScript:"hiragana",
-  settings:{font:16,volume:1,reducedMotion:false,contrast:"standard",rate:.82},lastPlayed:null
+  settings:{font:16,volume:1,reducedMotion:false,contrast:"standard",rate:.82,jaVoice:""},lastPlayed:null
 };
 // Romaji reads on by default; flip saved progress from the old default once.
 if(!state.romajiDefault){state.showRomaji=true;state.romajiDefault=true}
@@ -844,6 +844,22 @@ if(state.settings.rate<.3)state.settings.rate=.3;
 let currentView="home", session=null, timerId=null, timerLeft=null, timerRunning=false, beatId=null, mediaRecorder=null, chunks=[], currentAudioURL=null;
 const takes={}; let modelToken=0, takeAudio=null;
 
+function jaVoices(){
+ try{return speechSynthesis.getVoices().filter(v=>String(v.lang||"").replace("_","-").toLowerCase().startsWith("ja"))}catch(e){return []}
+}
+function jaVoiceURI(v){return v.voiceURI||v.name}
+function jaVoice(){
+ const voices=jaVoices(); if(!voices.length) return null;
+ const saved=state.settings&&state.settings.jaVoice;
+ return (saved&&voices.find(v=>jaVoiceURI(v)===saved))||voices[0];
+}
+let voiceNoticeTimer=null;
+function showVoiceNotice(){
+ const el=document.getElementById("voiceNotice"); if(!el) return;
+ el.hidden=false; clearTimeout(voiceNoticeTimer);
+ voiceNoticeTimer=setTimeout(()=>{el.hidden=true},15000);
+}
+function hideVoiceNotice(){const el=document.getElementById("voiceNotice");if(el){el.hidden=true;clearTimeout(voiceNoticeTimer)}}
 function save(){localStorage.setItem("aqState",JSON.stringify(state));updateHeader()}
 function updateHeader(){document.getElementById("headerXP").textContent=`${state.xp} XP`}
 function setView(v){currentView=v;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===v));render()}
@@ -917,6 +933,15 @@ function alphabetHTML(){
   <p class="notice" style="margin-top:20px">Tip: start with the vowels, then go row by row. The voiced rows add a small mark; the combined sounds blend two letters into one beat.</p>
  </section>`;
 }
+function voicePickerHTML(){
+ const voices=jaVoices();
+ if(!voices.length){
+  return `<label>Japanese voice</label><select id="jaVoice" disabled><option>No Japanese voice found</option></select><p class="notice voice-warn" id="jaVoiceStatus" role="status">Japanese voice not available on this device. Hear buttons and karaoke stay silent until a Japanese text-to-speech voice is installed. Add one in your system settings (iPhone: Settings › Accessibility › Spoken Content › Voices; Android: Settings › Text-to-speech; Mac: System Settings › Accessibility › Spoken Content), then reload this page.</p>`;
+ }
+ const saved=state.settings.jaVoice||"";
+ const hasSaved=voices.some(v=>jaVoiceURI(v)===saved);
+ return `<label for="jaVoice">Japanese voice</label><select id="jaVoice"><option value=""${hasSaved?"":" selected"}>Automatic (${escapeHTML(voices[0].name)})</option>${voices.map(v=>`<option value="${escapeHTML(jaVoiceURI(v))}"${saved===jaVoiceURI(v)?" selected":""}>${escapeHTML(v.name)} · ${escapeHTML(String(v.lang||"").replace("_","-"))}</option>`).join("")}</select><p class="notice" id="jaVoiceStatus">Your device offers ${voices.length} Japanese voice${voices.length===1?"":"s"}. Hear buttons and the karaoke highlight use this voice; voices come from your system settings.</p>`;
+}
 function settingsHTML(){
  return `<section class="hero"><h1>Settings</h1><p class="muted">Adjust the training experience to fit you.</p></section>
  <section class="card">
@@ -925,6 +950,7 @@ function settingsHTML(){
   <label>Example audio volume</label><input id="volumeRange" type="range" min="0" max="1" step=".1" value="${state.settings.volume}">
   <label>Speech speed: <span id="rateVal">${(+state.settings.rate).toFixed(2)}×</span></label><input id="rateRange" type="range" min=".3" max="1" step=".02" value="${state.settings.rate}">
   <p class="muted" style="font-size:.85em;margin-top:-.2rem">Slow it down to hear each sound clearly. The character highlight follows the same speed.</p>
+  ${voicePickerHTML()}
   <label><input id="reducedMotion" type="checkbox" ${state.settings.reducedMotion?"checked":""}> Reduce animation</label>
   <label>Contrast</label><select id="contrast"><option value="standard" ${state.settings.contrast==="standard"?"selected":""}>Standard</option><option value="high" ${state.settings.contrast==="high"?"selected":""}>High contrast</option></select>
   <div class="row" style="margin-top:18px"><button class="danger" id="resetBtn">Reset all progress</button></div>
@@ -939,6 +965,7 @@ function bind(){
  const fr=document.getElementById("fontRange"); if(fr) fr.oninput=e=>{state.settings.font=+e.target.value;document.getElementById("fontVal").textContent=e.target.value+"px";save();render()};
  const vr=document.getElementById("volumeRange"); if(vr) vr.oninput=e=>{state.settings.volume=+e.target.value;save()};
  const rr=document.getElementById("rateRange"); if(rr) rr.oninput=e=>{state.settings.rate=+e.target.value;document.getElementById("rateVal").textContent=state.settings.rate.toFixed(2)+"×";save()};
+ const jv=document.getElementById("jaVoice"); if(jv) jv.onchange=e=>{state.settings.jaVoice=e.target.value;save()};
  const rm=document.getElementById("reducedMotion"); if(rm) rm.onchange=e=>{state.settings.reducedMotion=e.target.checked;save();applySettings()};
  const ct=document.getElementById("contrast"); if(ct) ct.onchange=e=>{state.settings.contrast=e.target.value;save();applySettings()};
  const rb=document.getElementById("resetBtn"); if(rb) rb.onclick=()=>{if(confirm("Reset all Articulation Quest progress?")){localStorage.removeItem("aqState");location.reload()}};
@@ -1101,7 +1128,15 @@ function startKaraoke(chars,rate,text){
   }
  };
 }
-function bindSpeak(){document.querySelectorAll(".speakBtn").forEach(b=>b.onclick=()=>{speechSynthesis.cancel();stopKaraoke();const u=new SpeechSynthesisUtterance(b.dataset.speak);u.rate=state.settings.rate||.82;u.volume=state.settings.volume;if(b.dataset.lang){u.lang=b.dataset.lang;const v=speechSynthesis.getVoices().find(v=>v.lang.replace("_","-").toLowerCase().startsWith(b.dataset.lang.slice(0,2)));if(v)u.voice=v}if(b.dataset.lang&&b.dataset.lang.toLowerCase().startsWith("ja")){const chars=[].concat(...karaokeTargets(b).map(wrapJapanese));if(chars.length){const karaoke=startKaraoke(chars,u.rate,b.dataset.speak),token=karaokeToken;let started=false;u.onstart=()=>{started=true;karaoke.begin()};setTimeout(()=>{if(!started)karaoke.begin()},400);u.onboundary=e=>{if(e&&typeof e.charIndex==="number")karaoke.boundary(e.charIndex,e)};u.onend=()=>{if(token===karaokeToken)stopKaraoke()};u.onerror=()=>{if(token===karaokeToken)stopKaraoke()}}}speechSynthesis.speak(u)})}
+function bindSpeak(){document.querySelectorAll(".speakBtn").forEach(b=>b.onclick=()=>{
+ speechSynthesis.cancel();stopKaraoke();
+ const ja=!!(b.dataset.lang&&b.dataset.lang.toLowerCase().startsWith("ja"));
+ if(ja&&!jaVoices().length){showVoiceNotice();return}
+ const u=new SpeechSynthesisUtterance(b.dataset.speak);u.rate=state.settings.rate||.82;u.volume=state.settings.volume;
+ if(b.dataset.lang){u.lang=b.dataset.lang;const v=ja?jaVoice():speechSynthesis.getVoices().find(v=>v.lang.replace("_","-").toLowerCase().startsWith(b.dataset.lang.slice(0,2)));if(v)u.voice=v}
+ if(ja){const chars=[].concat(...karaokeTargets(b).map(wrapJapanese));if(chars.length){const karaoke=startKaraoke(chars,u.rate,b.dataset.speak),token=karaokeToken;let started=false;u.onstart=()=>{started=true;karaoke.begin()};setTimeout(()=>{if(!started)karaoke.begin()},400);u.onboundary=e=>{if(e&&typeof e.charIndex==="number")karaoke.boundary(e.charIndex,e)};u.onend=()=>{if(token===karaokeToken)stopKaraoke()};u.onerror=()=>{if(token===karaokeToken)stopKaraoke()}}}
+ speechSynthesis.speak(u)
+})}
 function bindSpeed(){const r=document.getElementById("speedRange");if(!r)return;r.oninput=e=>{state.settings.rate=+e.target.value;const l=document.getElementById("speedVal");if(l)l.textContent=state.settings.rate.toFixed(2)+"×";save();renderTakes()}}
 function bindRomaji(){const b=document.getElementById("romajiBtn");if(b)b.onclick=()=>{state.showRomaji=!state.showRomaji;save();renderSession()}}
 function bindBeat(){
@@ -1143,12 +1178,13 @@ function playTake(){
  stopTake(); takeAudio.src=t.url; const p=takeAudio.play(); if(p&&p.catch) p.catch(()=>{});
 }
 function speakModel(onDone){
- const token=++modelToken; speechSynthesis.cancel(); stopKaraoke();
  const text=stageJaText(); if(!text){onDone&&onDone();return}
+ if(!jaVoices().length){showVoiceNotice();return}
+ const token=++modelToken; speechSynthesis.cancel(); stopKaraoke();
  const chars=[].concat(...[...document.querySelectorAll("#view .ja-line")].map(wrapJapanese));
  const u=new SpeechSynthesisUtterance(text);
  u.lang="ja-JP"; u.rate=+(state.settings.rate||.82); u.volume=state.settings.volume;
- const voice=speechSynthesis.getVoices().find(v=>v.lang.replace("_","-").toLowerCase().startsWith("ja"));
+ const voice=jaVoice();
  if(voice) u.voice=voice;
  const karaoke=chars.length?startKaraoke(chars,u.rate,text):null;
  const done=()=>{if(token!==modelToken)return;stopKaraoke();onDone&&onDone()};
@@ -1258,4 +1294,15 @@ document.getElementById("startQuest").onclick=()=>{
  document.getElementById("onboarding").classList.remove("open");render()
 };
 if(!state.onboarded)document.getElementById("onboarding").classList.add("open");
+document.getElementById("voiceNoticeClose")?.addEventListener("click",hideVoiceNotice);
+if(window.speechSynthesis){
+ speechSynthesis.getVoices();
+ speechSynthesis.onvoiceschanged=()=>{
+  if(jaVoices().length){
+   hideVoiceNotice();
+   const sel=document.getElementById("jaVoice");
+   if(currentView==="settings"&&sel&&sel.disabled) render();
+  }
+ };
+}
 updateHeader();render();
