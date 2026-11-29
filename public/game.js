@@ -834,10 +834,11 @@ const kanaCharts={
 
 let state = JSON.parse(localStorage.getItem("aqState")||"null") || {
   onboarded:false,name:"Traveler",difficulty:"Calm",xp:0,streak:0,completed:[],ratings:{},recordings:{},showRomaji:true,romajiDefault:true,dayStep:{},kanaScript:"hiragana",
-  settings:{font:16,volume:1,reducedMotion:false,contrast:"standard"},lastPlayed:null
+  settings:{font:16,volume:1,reducedMotion:false,contrast:"standard",rate:.82},lastPlayed:null
 };
 // Romaji reads on by default; flip saved progress from the old default once.
 if(!state.romajiDefault){state.showRomaji=true;state.romajiDefault=true}
+if(!state.settings||typeof state.settings.rate!=="number"){state.settings=state.settings||{};state.settings.rate=.82}
 let currentView="home", session=null, timerId=null, timerLeft=null, timerRunning=false, beatId=null, mediaRecorder=null, chunks=[], currentAudioURL=null;
 
 function save(){localStorage.setItem("aqState",JSON.stringify(state));updateHeader()}
@@ -919,6 +920,8 @@ function settingsHTML(){
   <label>Difficulty</label><select id="settingDifficulty"><option ${state.difficulty==="Calm"?"selected":""}>Calm</option><option ${state.difficulty==="Confident"?"selected":""}>Confident</option><option ${state.difficulty==="Performer"?"selected":""}>Performer</option></select>
   <label>Text size: <span id="fontVal">${state.settings.font}px</span></label><input id="fontRange" type="range" min="14" max="22" value="${state.settings.font}">
   <label>Example audio volume</label><input id="volumeRange" type="range" min="0" max="1" step=".1" value="${state.settings.volume}">
+  <label>Speech speed: <span id="rateVal">${(+state.settings.rate).toFixed(2)}×</span></label><input id="rateRange" type="range" min=".5" max="1.2" step=".02" value="${state.settings.rate}">
+  <p class="muted" style="font-size:.85em;margin-top:-.2rem">Slow it down to hear each sound clearly. The character highlight follows the same speed.</p>
   <label><input id="reducedMotion" type="checkbox" ${state.settings.reducedMotion?"checked":""}> Reduce animation</label>
   <label>Contrast</label><select id="contrast"><option value="standard" ${state.settings.contrast==="standard"?"selected":""}>Standard</option><option value="high" ${state.settings.contrast==="high"?"selected":""}>High contrast</option></select>
   <div class="row" style="margin-top:18px"><button class="danger" id="resetBtn">Reset all progress</button></div>
@@ -932,6 +935,7 @@ function bind(){
  const diff=document.getElementById("settingDifficulty"); if(diff) diff.onchange=e=>{state.difficulty=e.target.value;save()};
  const fr=document.getElementById("fontRange"); if(fr) fr.oninput=e=>{state.settings.font=+e.target.value;document.getElementById("fontVal").textContent=e.target.value+"px";save();render()};
  const vr=document.getElementById("volumeRange"); if(vr) vr.oninput=e=>{state.settings.volume=+e.target.value;save()};
+ const rr=document.getElementById("rateRange"); if(rr) rr.oninput=e=>{state.settings.rate=+e.target.value;document.getElementById("rateVal").textContent=state.settings.rate.toFixed(2)+"×";save()};
  const rm=document.getElementById("reducedMotion"); if(rm) rm.onchange=e=>{state.settings.reducedMotion=e.target.checked;save();applySettings()};
  const ct=document.getElementById("contrast"); if(ct) ct.onchange=e=>{state.settings.contrast=e.target.value;save();applySettings()};
  const rb=document.getElementById("resetBtn"); if(rb) rb.onclick=()=>{if(confirm("Reset all Articulation Quest progress?")){localStorage.removeItem("aqState");location.reload()}};
@@ -1087,7 +1091,7 @@ function startKaraoke(chars,rate,text){
   }
  };
 }
-function bindSpeak(){document.querySelectorAll(".speakBtn").forEach(b=>b.onclick=()=>{speechSynthesis.cancel();stopKaraoke();const u=new SpeechSynthesisUtterance(b.dataset.speak);u.rate=.82;u.volume=state.settings.volume;if(b.dataset.lang){u.lang=b.dataset.lang;const v=speechSynthesis.getVoices().find(v=>v.lang.replace("_","-").toLowerCase().startsWith(b.dataset.lang.slice(0,2)));if(v)u.voice=v}if(b.dataset.lang&&b.dataset.lang.toLowerCase().startsWith("ja")){const chars=[].concat(...karaokeTargets(b).map(wrapJapanese));if(chars.length){const karaoke=startKaraoke(chars,u.rate,b.dataset.speak),token=karaokeToken;let started=false;u.onstart=()=>{started=true;karaoke.begin()};setTimeout(()=>{if(!started)karaoke.begin()},400);u.onboundary=e=>{if(e&&typeof e.charIndex==="number")karaoke.boundary(e.charIndex,e)};u.onend=()=>{if(token===karaokeToken)stopKaraoke()};u.onerror=()=>{if(token===karaokeToken)stopKaraoke()}}}speechSynthesis.speak(u)})}
+function bindSpeak(){document.querySelectorAll(".speakBtn").forEach(b=>b.onclick=()=>{speechSynthesis.cancel();stopKaraoke();const u=new SpeechSynthesisUtterance(b.dataset.speak);u.rate=state.settings.rate||.82;u.volume=state.settings.volume;if(b.dataset.lang){u.lang=b.dataset.lang;const v=speechSynthesis.getVoices().find(v=>v.lang.replace("_","-").toLowerCase().startsWith(b.dataset.lang.slice(0,2)));if(v)u.voice=v}if(b.dataset.lang&&b.dataset.lang.toLowerCase().startsWith("ja")){const chars=[].concat(...karaokeTargets(b).map(wrapJapanese));if(chars.length){const karaoke=startKaraoke(chars,u.rate,b.dataset.speak),token=karaokeToken;let started=false;u.onstart=()=>{started=true;karaoke.begin()};setTimeout(()=>{if(!started)karaoke.begin()},400);u.onboundary=e=>{if(e&&typeof e.charIndex==="number")karaoke.boundary(e.charIndex,e)};u.onend=()=>{if(token===karaokeToken)stopKaraoke()};u.onerror=()=>{if(token===karaokeToken)stopKaraoke()}}}speechSynthesis.speak(u)})}
 function bindRomaji(){const b=document.getElementById("romajiBtn");if(b)b.onclick=()=>{state.showRomaji=!state.showRomaji;save();renderSession()}}
 function bindBeat(){
  document.querySelectorAll(".diffBtn").forEach(b=>b.onclick=()=>{state.difficulty=b.dataset.diff;save();renderSession()})
