@@ -1068,6 +1068,21 @@ function karaokeTargets(btn){
  if(lines.length) return lines;
  return [...card.querySelectorAll(".ja")];
 }
+function karaokeSegments(chars){
+ const groups=new Map();
+ chars.forEach((ch,i)=>{
+  const box=ch.closest(".word")||ch.closest(".ja")||ch.closest(".ja-line")||ch.parentElement;
+  if(!groups.has(box)) groups.set(box,[]);
+  groups.get(box).push(i);
+ });
+ const segs=[];
+ groups.forEach(list=>{
+  for(let i=0;i<list.length;i+=2) segs.push(list.slice(i,i+2));
+ });
+ const segOf=[];
+ segs.forEach((s,si)=>s.forEach(i=>segOf[i]=si));
+ return {segs,segOf};
+}
 function mapSpeechIndices(text,chars){
  const map=new Map(); let j=0;
  for(let i=0;i<text.length&&j<chars.length;i++){
@@ -1077,17 +1092,18 @@ function mapSpeechIndices(text,chars){
 }
 function startKaraoke(chars,rate,text){
  const token=++karaokeToken; karaokeChars=chars;
+ const {segs,segOf}=karaokeSegments(chars);
  const cum=[]; let total=0;
  chars.forEach(c=>{total+=jpWeight(c.textContent);cum.push(total)});
  let perMora=150/Math.max(.3,rate||1);
  const indexMap=mapSpeechIndices(text||"",chars);
- let t0=0,anchor=-1,anchorAt=0,prevIdx=0,prevAt=0,prevElapsed=null,litFrom=-1,litTo=-1;
+ let t0=0,anchor=-1,anchorAt=0,prevIdx=0,prevAt=0,prevElapsed=null,litSeg=-1;
  const light=idx=>{
-  if(idx>=litFrom&&idx<=litTo) return;
-  if(litFrom>=0) for(let i=litFrom;i<=litTo;i++) if(chars[i]) chars[i].classList.remove("speaking");
-  const end=idx<chars.length-1?idx+1:idx;
-  for(let i=idx;i<=end;i++) if(chars[i]) chars[i].classList.add("speaking");
-  litFrom=idx; litTo=end;
+  const si=segOf[idx];
+  if(si===undefined||si===litSeg) return;
+  if(litSeg>=0) segs[litSeg].forEach(i=>chars[i]&&chars[i].classList.remove("speaking"));
+  segs[si].forEach(i=>chars[i]&&chars[i].classList.add("speaking"));
+  litSeg=si;
  };
  const estimateIndex=now=>{
   const from=anchor>=0?anchor:0;
