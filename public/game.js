@@ -1040,9 +1040,9 @@ function startKaraoke(chars,rate,text){
  const token=++karaokeToken; karaokeChars=chars;
  const cum=[]; let total=0;
  chars.forEach(c=>{total+=jpWeight(c.textContent);cum.push(total)});
- const perMora=150/Math.max(.5,rate||1);
+ let perMora=150/Math.max(.5,rate||1);
  const indexMap=mapSpeechIndices(text||"",chars);
- let t0=0,last=-1,bIdx=-1,bAt=0,anchor=-1,anchorAt=0;
+ let t0=0,last=-1,anchor=-1,anchorAt=0,prevIdx=0,prevAt=0;
  const light=idx=>{
   if(idx===last) return;
   if(last>=0&&chars[last]) chars[last].classList.remove("speaking");
@@ -1060,12 +1060,12 @@ function startKaraoke(chars,rate,text){
  const tick=()=>{
   if(token!==karaokeToken){karaokeRAF=0;return}
   const now=performance.now();
-  light(bIdx>=0&&now-bAt<900?bIdx:estimateIndex(now));
+  light(estimateIndex(now));
   karaokeRAF=requestAnimationFrame(tick);
  };
  const start=()=>{
-  if(token!==karaokeToken||t0) return;
-  t0=performance.now(); if(anchor<0) anchorAt=t0;
+  if(token!==karaokeToken) return;
+  if(!t0){t0=performance.now(); if(anchor<0) anchorAt=t0}
   if(!karaokeRAF) karaokeRAF=requestAnimationFrame(tick);
  };
  return {
@@ -1074,7 +1074,12 @@ function startKaraoke(chars,rate,text){
    if(token!==karaokeToken) return;
    const idx=indexMap.get(charIndex);
    if(idx===undefined) return;
-   bIdx=idx; bAt=performance.now(); anchor=idx; anchorAt=bAt;
+   const now=performance.now(),ref=prevAt||t0;
+   if(ref>0&&idx>prevIdx){
+    const dw=(cum[idx-1]||0)-(cum[prevIdx-1]||0),dt=now-ref;
+    if(dw>0&&dt>120){perMora=Math.min(700,Math.max(80,dt/dw))}
+   }
+   prevIdx=idx; prevAt=now; anchor=idx; anchorAt=now;
    start(); light(idx);
   }
  };
