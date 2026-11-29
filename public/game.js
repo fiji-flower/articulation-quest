@@ -839,6 +839,8 @@ let state = JSON.parse(localStorage.getItem("aqState")||"null") || {
 // Romaji reads on by default; flip saved progress from the old default once.
 if(!state.romajiDefault){state.showRomaji=true;state.romajiDefault=true}
 if(!state.settings||typeof state.settings.rate!=="number"){state.settings=state.settings||{};state.settings.rate=.82}
+if(state.settings.rate>1)state.settings.rate=1;
+if(state.settings.rate<.3)state.settings.rate=.3;
 let currentView="home", session=null, timerId=null, timerLeft=null, timerRunning=false, beatId=null, mediaRecorder=null, chunks=[], currentAudioURL=null;
 
 function save(){localStorage.setItem("aqState",JSON.stringify(state));updateHeader()}
@@ -920,7 +922,7 @@ function settingsHTML(){
   <label>Difficulty</label><select id="settingDifficulty"><option ${state.difficulty==="Calm"?"selected":""}>Calm</option><option ${state.difficulty==="Confident"?"selected":""}>Confident</option><option ${state.difficulty==="Performer"?"selected":""}>Performer</option></select>
   <label>Text size: <span id="fontVal">${state.settings.font}px</span></label><input id="fontRange" type="range" min="14" max="22" value="${state.settings.font}">
   <label>Example audio volume</label><input id="volumeRange" type="range" min="0" max="1" step=".1" value="${state.settings.volume}">
-  <label>Speech speed: <span id="rateVal">${(+state.settings.rate).toFixed(2)}×</span></label><input id="rateRange" type="range" min=".5" max="1.2" step=".02" value="${state.settings.rate}">
+  <label>Speech speed: <span id="rateVal">${(+state.settings.rate).toFixed(2)}×</span></label><input id="rateRange" type="range" min=".3" max="1" step=".02" value="${state.settings.rate}">
   <p class="muted" style="font-size:.85em;margin-top:-.2rem">Slow it down to hear each sound clearly. The character highlight follows the same speed.</p>
   <label><input id="reducedMotion" type="checkbox" ${state.settings.reducedMotion?"checked":""}> Reduce animation</label>
   <label>Contrast</label><select id="contrast"><option value="standard" ${state.settings.contrast==="standard"?"selected":""}>Standard</option><option value="high" ${state.settings.contrast==="high"?"selected":""}>High contrast</option></select>
@@ -982,7 +984,7 @@ function renderSession(){
 }
 function speedHTML(){
  const r=+state.settings.rate||.82;
- return `<div class="speed"><span class="speed-label">Speed <b id="speedVal">${r.toFixed(2)}×</b></span><input id="speedRange" type="range" min=".5" max="1.2" step=".02" value="${r}" aria-label="Speech speed"></div>`;
+ return `<div class="speed"><span class="speed-label">Speed <b id="speedVal">${r.toFixed(2)}×</b></span><input id="speedRange" type="range" min=".3" max="1" step=".02" value="${r}" aria-label="Speech speed"></div>`;
 }
 function stepContent(c){
  switch(session.step){
@@ -1048,7 +1050,7 @@ function startKaraoke(chars,rate,text){
  const token=++karaokeToken; karaokeChars=chars;
  const cum=[]; let total=0;
  chars.forEach(c=>{total+=jpWeight(c.textContent);cum.push(total)});
- let perMora=150/Math.max(.5,rate||1);
+ let perMora=150/Math.max(.3,rate||1);
  const indexMap=mapSpeechIndices(text||"",chars);
  let t0=0,last=-1,anchor=-1,anchorAt=0,prevIdx=0,prevAt=0,prevElapsed=null;
  const light=idx=>{
