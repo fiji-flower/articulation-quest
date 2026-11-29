@@ -793,8 +793,47 @@ const topics = [
 ];
 const regions = ["Mouth Mechanics Workshop","Sound Forge","Rhythm Path","Confidence Stage"];
 
+const kanaCharts={
+ hiragana:{name:"Hiragana",native:"ひらがな",sections:[
+  {title:"Vowels",chars:[["あ","a"],["い","i"],["う","u"],["え","e"],["お","o"]]},
+  {title:"K sounds",chars:[["か","ka"],["き","ki"],["く","ku"],["け","ke"],["こ","ko"]]},
+  {title:"S sounds",chars:[["さ","sa"],["し","shi"],["す","su"],["せ","se"],["そ","so"]]},
+  {title:"T sounds",chars:[["た","ta"],["ち","chi"],["つ","tsu"],["て","te"],["と","to"]]},
+  {title:"N sounds",chars:[["な","na"],["に","ni"],["ぬ","nu"],["ね","ne"],["の","no"]]},
+  {title:"H sounds",chars:[["は","ha"],["ひ","hi"],["ふ","fu"],["へ","he"],["ほ","ho"]]},
+  {title:"M sounds",chars:[["ま","ma"],["み","mi"],["む","mu"],["め","me"],["も","mo"]]},
+  {title:"Y sounds",chars:[["や","ya"],["ゆ","yu"],["よ","yo"]]},
+  {title:"R sounds",chars:[["ら","ra"],["り","ri"],["る","ru"],["れ","re"],["ろ","ro"]]},
+  {title:"W sounds",chars:[["わ","wa"],["を","wo"],["ん","n"]]},
+  {title:"Voiced: G",chars:[["が","ga"],["ぎ","gi"],["ぐ","gu"],["げ","ge"],["ご","go"]]},
+  {title:"Voiced: Z",chars:[["ざ","za"],["じ","ji"],["ず","zu"],["ぜ","ze"],["ぞ","zo"]]},
+  {title:"Voiced: D",chars:[["だ","da"],["ぢ","ji"],["づ","zu"],["で","de"],["ど","do"]]},
+  {title:"Voiced: B",chars:[["ば","ba"],["び","bi"],["ぶ","bu"],["べ","be"],["ぼ","bo"]]},
+  {title:"Semi-voiced: P",chars:[["ぱ","pa"],["ぴ","pi"],["ぷ","pu"],["ぺ","pe"],["ぽ","po"]]},
+  {title:"Combined sounds",chars:[["きゃ","kya"],["きゅ","kyu"],["きょ","kyo"],["しゃ","sha"],["しゅ","shu"],["しょ","sho"],["ちゃ","cha"],["ちゅ","chu"],["ちょ","cho"],["にゃ","nya"],["にゅ","nyu"],["にょ","nyo"],["ひゃ","hya"],["ひゅ","hyu"],["ひょ","hyo"],["みゃ","mya"],["みゅ","myu"],["みょ","myo"],["りゃ","rya"],["りゅ","ryu"],["りょ","ryo"],["ぎゃ","gya"],["ぎゅ","gyu"],["ぎょ","gyo"],["じゃ","ja"],["じゅ","ju"],["じょ","jo"],["びゃ","bya"],["びゅ","byu"],["びょ","byo"],["ぴゃ","pya"],["ぴゅ","pyu"],["ぴょ","pyo"]]}
+ ]},
+ katakana:{name:"Katakana",native:"カタカナ",sections:[
+  {title:"Vowels",chars:[["ア","a"],["イ","i"],["ウ","u"],["エ","e"],["オ","o"]]},
+  {title:"K sounds",chars:[["カ","ka"],["キ","ki"],["ク","ku"],["ケ","ke"],["コ","ko"]]},
+  {title:"S sounds",chars:[["サ","sa"],["シ","shi"],["ス","su"],["セ","se"],["ソ","so"]]},
+  {title:"T sounds",chars:[["タ","ta"],["チ","chi"],["ツ","tsu"],["テ","te"],["ト","to"]]},
+  {title:"N sounds",chars:[["ナ","na"],["ニ","ni"],["ヌ","nu"],["ネ","ne"],["ノ","no"]]},
+  {title:"H sounds",chars:[["ハ","ha"],["ヒ","hi"],["フ","fu"],["ヘ","he"],["ホ","ho"]]},
+  {title:"M sounds",chars:[["マ","ma"],["ミ","mi"],["ム","mu"],["メ","me"],["モ","mo"]]},
+  {title:"Y sounds",chars:[["ヤ","ya"],["ユ","yu"],["ヨ","yo"]]},
+  {title:"R sounds",chars:[["ラ","ra"],["リ","ri"],["ル","ru"],["レ","re"],["ロ","ro"]]},
+  {title:"W sounds",chars:[["ワ","wa"],["ヲ","wo"],["ン","n"]]},
+  {title:"Voiced: G",chars:[["ガ","ga"],["ギ","gi"],["グ","gu"],["ゲ","ge"],["ゴ","go"]]},
+  {title:"Voiced: Z",chars:[["ザ","za"],["ジ","ji"],["ズ","zu"],["ゼ","ze"],["ゾ","zo"]]},
+  {title:"Voiced: D",chars:[["ダ","da"],["ヂ","ji"],["ヅ","zu"],["デ","de"],["ド","do"]]},
+  {title:"Voiced: B",chars:[["バ","ba"],["ビ","bi"],["ブ","bu"],["ベ","be"],["ボ","bo"]]},
+  {title:"Semi-voiced: P",chars:[["パ","pa"],["ピ","pi"],["プ","pu"],["ペ","pe"],["ポ","po"]]},
+  {title:"Combined sounds",chars:[["キャ","kya"],["キュ","kyu"],["キョ","kyo"],["シャ","sha"],["シュ","shu"],["ショ","sho"],["チャ","cha"],["チュ","chu"],["チョ","cho"],["ニャ","nya"],["ニュ","nyu"],["ニョ","nyo"],["ヒャ","hya"],["ヒュ","hyu"],["ヒョ","hyo"],["ミャ","mya"],["ミュ","myu"],["ミョ","myo"],["リャ","rya"],["リュ","ryu"],["リョ","ryo"],["ギャ","gya"],["ギュ","gyu"],["ギョ","gyo"],["ジャ","ja"],["ジュ","ju"],["ジョ","jo"],["ビャ","bya"],["ビュ","byu"],["ビョ","byo"],["ピャ","pya"],["ピュ","pyu"],["ピョ","pyo"]]}
+ ]}
+};
+
 let state = JSON.parse(localStorage.getItem("aqState")||"null") || {
-  onboarded:false,name:"Traveler",difficulty:"Calm",xp:0,streak:0,completed:[],ratings:{},recordings:{},showRomaji:false,dayStep:{},
+  onboarded:false,name:"Traveler",difficulty:"Calm",xp:0,streak:0,completed:[],ratings:{},recordings:{},showRomaji:false,dayStep:{},kanaScript:"hiragana",
   settings:{font:16,volume:1,reducedMotion:false,contrast:"standard"},lastPlayed:null
 };
 let currentView="home", session=null, timerId=null, timerLeft=null, timerRunning=false, beatId=null, mediaRecorder=null, chunks=[], currentAudioURL=null;
@@ -808,6 +847,7 @@ function render(){
  applySettings();
  const root=document.getElementById("view");
  if(currentView==="home") root.innerHTML=homeHTML();
+ if(currentView==="alphabet") root.innerHTML=alphabetHTML();
  if(currentView==="progress") root.innerHTML=progressHTML();
  if(currentView==="settings") root.innerHTML=settingsHTML();
  bind();
@@ -838,7 +878,13 @@ function homeHTML(){
     </button>`
    }).join("")}</div>
   </section>`
- }).join("")}`;
+ }).join("")}
+ <section class="card">
+  <h3>Extra practice</h3>
+  <h2>Learn the Japanese alphabet</h2>
+  <p class="muted">Hiragana and katakana, one sound at a time. This sits outside the 28-day quest.</p>
+  <div class="row"><button class="primary" id="openAlphabet">Open the alphabet</button></div>
+ </section>`;
 }
 function progressHTML(){
  return `<section class="hero"><h1>Your voice archive.</h1><p class="muted">Recordings remain on this device for the current session only in this prototype. Ratings and progress are stored locally.</p></section>
@@ -847,6 +893,22 @@ function progressHTML(){
  </section>
  <section class="card"><h2>Self-ratings</h2>
  ${Object.keys(state.ratings).length?Object.entries(state.ratings).map(([d,r])=>`<div class="section-item"><div><strong>Day ${d}</strong><small>Clarity ${r.clarity}/5 · Comfort ${r.comfort}/5 · Confidence ${r.confidence}/5</small></div></div>`).join(""):"<p class='muted'>Complete a session to begin your archive.</p>"}
+ </section>`;
+}
+function alphabetHTML(){
+ const script=state.kanaScript==="katakana"?"katakana":"hiragana";
+ const chart=kanaCharts[script];
+ return `<section class="hero">
+  <p class="muted">Extra practice · outside the numbered days</p>
+  <h1>Learn the Japanese alphabet.</h1>
+  <p class="muted">Hiragana and katakana are two ways of writing the same sounds. Each letter is one sound. Press Hear, then say it back.</p>
+ </section>
+ <section class="card">
+  <div class="row">${Object.entries(kanaCharts).map(([key,c])=>`<button class="kana-script ${script===key?"primary":"secondary"}" data-script="${key}" aria-pressed="${script===key}">${c.name} ${c.native}</button>`).join("")}</div>
+  <h2 style="margin-top:20px">${chart.name}</h2>
+  <p class="muted">${script==="hiragana"?"Used for native Japanese words and grammar.":"Used for loanwords, names, and emphasis."}</p>
+  ${chart.sections.map(s=>`<h3 style="margin-top:22px">${s.title}</h3><div class="kana-grid">${s.chars.map(([k,r])=>`<div class="kana"><span class="kana-char" lang="ja">${k}</span><span class="romaji">${r}</span><button class="kana-speak speakBtn" data-speak="${k}" data-lang="ja-JP" aria-label="Hear ${k} spoken in Japanese">Hear</button></div>`).join("")}</div>`).join("")}
+  <p class="notice" style="margin-top:20px">Tip: start with the vowels, then go row by row. The voiced rows add a small mark; the combined sounds blend two letters into one beat.</p>
  </section>`;
 }
 function settingsHTML(){
@@ -862,6 +924,9 @@ function settingsHTML(){
 }
 function bind(){
  document.querySelectorAll("[data-day]").forEach(btn=>btn.onclick=()=>openDay(+btn.dataset.day));
+ const oa=document.getElementById("openAlphabet"); if(oa) oa.onclick=()=>setView("alphabet");
+ document.querySelectorAll(".kana-script").forEach(b=>b.onclick=()=>{state.kanaScript=b.dataset.script;save();render()});
+ bindSpeak();
  const diff=document.getElementById("settingDifficulty"); if(diff) diff.onchange=e=>{state.difficulty=e.target.value;save()};
  const fr=document.getElementById("fontRange"); if(fr) fr.oninput=e=>{state.settings.font=+e.target.value;document.getElementById("fontVal").textContent=e.target.value+"px";save();render()};
  const vr=document.getElementById("volumeRange"); if(vr) vr.oninput=e=>{state.settings.volume=+e.target.value;save()};
