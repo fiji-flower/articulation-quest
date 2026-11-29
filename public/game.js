@@ -1054,11 +1054,10 @@ function startKaraoke(chars,rate,text){
  let perMora=150/Math.max(.3,rate||1);
  const indexMap=mapSpeechIndices(text||"",chars);
  let t0=0,anchor=-1,anchorAt=0,prevIdx=0,prevAt=0,prevElapsed=null,litFrom=-1,litTo=-1;
- const MIN_HOLD=320;
  const light=idx=>{
   if(idx>=litFrom&&idx<=litTo) return;
   if(litFrom>=0) for(let i=litFrom;i<=litTo;i++) if(chars[i]) chars[i].classList.remove("speaking");
-  const end=jpWeight(chars[idx].textContent)*perMora<MIN_HOLD&&idx<chars.length-1?idx+1:idx;
+  const end=idx<chars.length-1?idx+1:idx;
   for(let i=idx;i<=end;i++) if(chars[i]) chars[i].classList.add("speaking");
   litFrom=idx; litTo=end;
  };
