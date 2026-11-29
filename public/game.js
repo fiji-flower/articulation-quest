@@ -972,11 +972,12 @@ function renderSession(){
   <section class="hero"><p class="muted">Day ${session.day} · ${c.region}</p><h1 style="font-size:clamp(2rem,9vw,4rem)">${c.title}</h1><div class="progress"><div style="width:${session.step/6*100}%"></div></div></section>
   <section class="card"><h3>Stage ${session.step+1} of 6</h3><h2>${name}</h2>${stepContent(c)}
    <div class="row" style="margin-top:18px">
-    <button class="secondary" id="exitSession">Exit</button>
+    ${session.step>0?`<button class="secondary" id="prevStage">‹ Back a stage</button>`:""}<button class="secondary" id="exitSession">Exit</button>
     ${session.step<5?`<button class="primary" id="startTimer">Start ${Math.ceil(seconds/60)}-minute stage</button><button class="secondary" id="nextStage">Next stage ›</button>`:`<button class="primary" id="completeDay">Complete Day</button>`}
    </div>
   </section>`;
  document.getElementById("exitSession").onclick=()=>{stopAll();currentView="home";render()};
+ const pv=document.getElementById("prevStage");if(pv)pv.onclick=()=>goToStep(session.step-1);
  const st=document.getElementById("startTimer");if(st) st.onclick=()=>startTimer(seconds);
  const ns=document.getElementById("nextStage");if(ns) ns.onclick=()=>goToStep(session.step+1);
  const cd=document.getElementById("completeDay");if(cd) cd.onclick=completeDay;
