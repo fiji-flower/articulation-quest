@@ -1064,7 +1064,8 @@ function startKaraoke(chars,rate,text){
  const estimateIndex=now=>{
   const from=anchor>=0?anchor:0;
   const base=from>0?cum[from-1]:0;
-  const target=base+Math.max(0,now-(anchorAt||t0))/perMora;
+  const lead=Math.min(100,perMora*.7);
+  const target=base+(Math.max(0,now-(anchorAt||t0))+lead)/perMora;
   let idx=from;
   while(idx<chars.length-1&&cum[idx]<target) idx++;
   return idx;
