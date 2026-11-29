@@ -988,7 +988,68 @@ function stepContent(c){
 }
 function ratingHTML(key,label){return `<label>${label}</label><div class="rating" data-rating="${key}">${[1,2,3,4,5].map(n=>`<button class="${session.ratings[key]===n?"selected":""}" data-score="${n}">${n}</button>`).join("")}</div>`}
 function bindRatings(){document.querySelectorAll(".rating").forEach(g=>g.querySelectorAll("button").forEach(b=>b.onclick=()=>{session.ratings[g.dataset.rating]=+b.dataset.score;renderSession()}))}
-function bindSpeak(){document.querySelectorAll(".speakBtn").forEach(b=>b.onclick=()=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(b.dataset.speak);u.rate=.82;u.volume=state.settings.volume;if(b.dataset.lang){u.lang=b.dataset.lang;const v=speechSynthesis.getVoices().find(v=>v.lang.replace("_","-").toLowerCase().startsWith(b.dataset.lang.slice(0,2)));if(v)u.voice=v}speechSynthesis.speak(u)})}
+let karaokeToken=0,karaokeRAF=0,karaokeChars=[];
+function stopKaraoke(){
+ karaokeToken++; if(karaokeRAF) cancelAnimationFrame(karaokeRAF); karaokeRAF=0;
+ karaokeChars.forEach(c=>c.classList.remove("speaking")); karaokeChars=[];
+}
+function jpWeight(ch){
+ if(!ch) return 0;
+ if(/[\s、。,.!?！？…・「」『』()（）]/.test(ch)) return .5;
+ if(/[\u4e00-\u9fff\u3005]/.test(ch)) return 2.1;
+ if(/[\u3040-\u30ff]/.test(ch)) return 1;
+ return .9;
+}
+function wrapJapanese(el){
+ if(!el) return [];
+ if(el.dataset.karaoke) return [...el.querySelectorAll(".jp-char")];
+ const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+ const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+ nodes.forEach(node=>{
+  if(node.parentElement&&node.parentElement.closest("button")) return;
+  const raw=node.nodeValue; if(!raw||!raw.trim()) return;
+  const frag=document.createDocumentFragment();
+  Array.from(raw).forEach(ch=>{
+   if(!ch.trim()){frag.appendChild(document.createTextNode(ch));return}
+   const span=document.createElement("span");
+   span.className="jp-char"; span.textContent=ch;
+   frag.appendChild(span);
+  });
+  node.replaceWith(frag);
+ });
+ el.dataset.karaoke="1";
+ return [...el.querySelectorAll(".jp-char")];
+}
+function karaokeTargets(btn){
+ if(btn.classList.contains("word-speak")) return [...btn.parentElement.querySelectorAll(".ja")];
+ if(btn.classList.contains("kana-speak")) return [btn.parentElement.querySelector(".kana-char")].filter(Boolean);
+ if(btn.classList.contains("line-speak")) return [btn.parentElement];
+ const card=btn.closest(".card"); if(!card) return [];
+ const lines=[...card.querySelectorAll(".ja-line")];
+ if(lines.length) return lines;
+ return [...card.querySelectorAll(".ja")];
+}
+function startKaraoke(chars,rate){
+ const token=++karaokeToken; karaokeChars=chars;
+ const cum=[]; let total=0;
+ chars.forEach(c=>{total+=jpWeight(c.textContent);cum.push(total)});
+ const perMora=150/Math.max(.5,rate||1);
+ let t0=0,last=-1;
+ const tick=()=>{
+  if(token!==karaokeToken) return;
+  const elapsed=performance.now()-t0;
+  let idx=cum.findIndex(v=>elapsed<=v*perMora);
+  if(idx<0) idx=chars.length-1;
+  if(idx!==last){
+   if(last>=0&&chars[last]) chars[last].classList.remove("speaking");
+   if(chars[idx]) chars[idx].classList.add("speaking");
+   last=idx;
+  }
+  karaokeRAF = elapsed<total*perMora ? requestAnimationFrame(tick) : 0;
+ };
+ return ()=>{ if(token!==karaokeToken||t0) return; t0=performance.now(); tick(); };
+}
+function bindSpeak(){document.querySelectorAll(".speakBtn").forEach(b=>b.onclick=()=>{speechSynthesis.cancel();stopKaraoke();const u=new SpeechSynthesisUtterance(b.dataset.speak);u.rate=.82;u.volume=state.settings.volume;if(b.dataset.lang){u.lang=b.dataset.lang;const v=speechSynthesis.getVoices().find(v=>v.lang.replace("_","-").toLowerCase().startsWith(b.dataset.lang.slice(0,2)));if(v)u.voice=v}if(b.dataset.lang&&b.dataset.lang.toLowerCase().startsWith("ja")){const chars=[].concat(...karaokeTargets(b).map(wrapJapanese));if(chars.length){const begin=startKaraoke(chars,u.rate),token=karaokeToken;let started=false;u.onstart=()=>{started=true;begin()};setTimeout(()=>{if(!started)begin()},400);u.onend=()=>{if(token===karaokeToken)stopKaraoke()};u.onerror=()=>{if(token===karaokeToken)stopKaraoke()}}}speechSynthesis.speak(u)})}
 function bindRomaji(){const b=document.getElementById("romajiBtn");if(b)b.onclick=()=>{state.showRomaji=!state.showRomaji;save();renderSession()}}
 function bindBeat(){
  document.querySelectorAll(".diffBtn").forEach(b=>b.onclick=()=>{state.difficulty=b.dataset.diff;save();renderSession()})
@@ -1034,7 +1095,7 @@ function completeDay(){
  document.getElementById("view").innerHTML=`<section class="hero"><h3>Day ${d} restored</h3><h1>+100 XP</h1><p>${dayContent[d].feedback}</p><div class="row"><button class="primary" id="returnMap">Return to map</button></div></section>`;
  document.getElementById("returnMap").onclick=()=>{currentView="home";render()}
 }
-function stopAll(){clearInterval(timerId);timerId=null;timerLeft=null;timerRunning=false;clearInterval(beatId);speechSynthesis.cancel();if(mediaRecorder?.state==="recording")mediaRecorder.stop()}
+function stopAll(){clearInterval(timerId);timerId=null;timerLeft=null;timerRunning=false;clearInterval(beatId);stopKaraoke();speechSynthesis.cancel();if(mediaRecorder?.state==="recording")mediaRecorder.stop()}
 function applySettings(){
  document.documentElement.style.setProperty("--font",state.settings.font+"px");
  if(state.settings.contrast==="high"){document.documentElement.style.setProperty("--muted","#e9ebff");document.documentElement.style.setProperty("--border","rgba(255,255,255,.28)")}else{document.documentElement.style.setProperty("--muted","#b9bfd9");document.documentElement.style.setProperty("--border","rgba(255,255,255,.1)")}
