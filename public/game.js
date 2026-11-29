@@ -1053,12 +1053,14 @@ function startKaraoke(chars,rate,text){
  chars.forEach(c=>{total+=jpWeight(c.textContent);cum.push(total)});
  let perMora=150/Math.max(.3,rate||1);
  const indexMap=mapSpeechIndices(text||"",chars);
- let t0=0,last=-1,anchor=-1,anchorAt=0,prevIdx=0,prevAt=0,prevElapsed=null;
+ let t0=0,anchor=-1,anchorAt=0,prevIdx=0,prevAt=0,prevElapsed=null,litFrom=-1,litTo=-1;
+ const MIN_HOLD=160;
  const light=idx=>{
-  if(idx===last) return;
-  if(last>=0&&chars[last]) chars[last].classList.remove("speaking");
-  if(chars[idx]) chars[idx].classList.add("speaking");
-  last=idx;
+  if(idx>=litFrom&&idx<=litTo) return;
+  if(litFrom>=0) for(let i=litFrom;i<=litTo;i++) if(chars[i]) chars[i].classList.remove("speaking");
+  const end=jpWeight(chars[idx].textContent)*perMora<MIN_HOLD&&idx<chars.length-1?idx+1:idx;
+  for(let i=idx;i<=end;i++) if(chars[i]) chars[i].classList.add("speaking");
+  litFrom=idx; litTo=end;
  };
  const estimateIndex=now=>{
   const from=anchor>=0?anchor:0;
