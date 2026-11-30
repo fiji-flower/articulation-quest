@@ -1,5 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Space+Mono&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap');
-
+/* Webfonts live in assets/fonts/fonts.css, self-hosted; no third-party requests. */
 :root{
   --bg:#0f1020; --panel:#191b33; --panel2:#222543; --text:#f6f7ff;
   --muted:#b9bfd9; --accent:#9d8cff; --accent2:#55d8ff; --good:#70e1aa;
