@@ -109,6 +109,24 @@ input[type=range]:focus-visible{outline:3px solid rgba(255,182,193,.75);outline-
 .speed-label{font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:#f3dcea;white-space:nowrap}
 .speed-label b{color:#ffd6e2;font-weight:800;font-size:.95em;text-shadow:0 0 10px rgba(255,182,193,.6)}
 .speed input[type=range]{flex:1;min-width:110px}
+/* Volume knob: a small glowing dial beside the speed slider, same pink/lavender light. */
+.speed .vol{flex:none;width:42px;height:42px;display:grid;place-items:center;margin-left:2px}
+.vol-knob{--v:1;position:relative;width:36px;height:36px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.85);cursor:ns-resize;touch-action:none;display:grid;place-items:center;color:#3f2140;
+  background:radial-gradient(circle at 34% 28%,#fff,#ffd7e2 42%,#f0c6e9 65%,#c9b4f0 100%);
+  box-shadow:0 0 12px rgba(255,182,193,.8),0 0 24px rgba(157,140,255,.45),inset 0 -4px 7px rgba(157,140,255,.3),inset 0 2px 3px rgba(255,255,255,.95);
+  transition:box-shadow .2s ease}
+.vol-knob::before{content:"";position:absolute;inset:-3px;border-radius:50%;pointer-events:none;
+  background:conic-gradient(from 225deg,rgba(255,182,193,.95) 0deg,rgba(214,186,255,.92) calc(var(--v) * 270deg),rgba(255,255,255,.13) calc(var(--v) * 270deg) 270deg,transparent 270deg);
+  -webkit-mask:radial-gradient(circle,transparent 0 84%,#000 86% 100%);
+  mask:radial-gradient(circle,transparent 0 84%,#000 86% 100%);
+  filter:drop-shadow(0 0 5px rgba(255,182,193,.55))}
+.vol-knob::after{content:"";position:absolute;top:3px;left:50%;width:3px;height:3px;margin-left:-1.5px;border-radius:50%;background:#fff;
+  box-shadow:0 0 5px #fff,0 0 9px rgba(255,182,193,.9);
+  transform-origin:50% calc(50% + 13.5px);transform:rotate(calc(-135deg + var(--v) * 270deg))}
+.vol-val{font-family:var(--font-micro);font-size:.58rem;font-weight:700;line-height:1;letter-spacing:-.02em;pointer-events:none;user-select:none}
+.vol-knob:hover,.vol-knob.dragging,.vol-knob:focus-visible{box-shadow:0 0 18px rgba(255,182,193,1),0 0 34px rgba(157,140,255,.68),inset 0 -4px 7px rgba(157,140,255,.3),inset 0 2px 3px #fff}
+.vol-knob.dragging{cursor:grabbing}
+@media(max-width:420px){.speed{gap:8px}.speed-label{font-size:.62rem}.speed input[type=range]{min-width:64px}.speed .vol{width:38px;height:38px}.vol-knob{width:32px;height:32px}.vol-knob::after{transform-origin:50% calc(50% + 11.5px)}}
 select{background:var(--panel2);color:var(--text);border:1px solid var(--border);padding:.8rem;border-radius:12px}
 .hidden{display:none!important}
 @media(max-width:620px){.day-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.day{min-width:0;overflow-wrap:anywhere}.stats{grid-template-columns:1fr 1fr}.stats .stat:last-child{grid-column:1/-1}}

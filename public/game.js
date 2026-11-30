@@ -841,6 +841,8 @@ if(!state.romajiDefault){state.showRomaji=true;state.romajiDefault=true}
 if(!state.settings||typeof state.settings.rate!=="number"){state.settings=state.settings||{};state.settings.rate=.82}
 if(state.settings.rate>1)state.settings.rate=1;
 if(state.settings.rate<.3)state.settings.rate=.3;
+if(typeof state.settings.volume!=="number")state.settings.volume=1;
+state.settings.volume=Math.max(0,Math.min(1,state.settings.volume));
 let currentView="home", session=null, timerId=null, timerLeft=null, timerRunning=false, beatId=null, mediaRecorder=null, chunks=[], currentAudioURL=null;
 const takes={}; let modelToken=0, takeAudio=null;
 
@@ -961,7 +963,7 @@ function settingsHTML(){
  <section class="card">
   <label>Difficulty</label><select id="settingDifficulty"><option ${state.difficulty==="Calm"?"selected":""}>Calm</option><option ${state.difficulty==="Confident"?"selected":""}>Confident</option><option ${state.difficulty==="Performer"?"selected":""}>Performer</option></select>
   <label>Text size: <span id="fontVal">${state.settings.font}px</span></label><input id="fontRange" type="range" min="14" max="22" value="${state.settings.font}">
-  <label>Example audio volume</label><input id="volumeRange" type="range" min="0" max="1" step=".1" value="${state.settings.volume}">
+  <label>Speech volume: <span id="volumeVal">${Math.round(state.settings.volume*100)}%</span></label><input id="volumeRange" type="range" min="0" max="1" step=".05" value="${state.settings.volume}">
   <label>Speech speed: <span id="rateVal">${(+state.settings.rate).toFixed(2)}×</span></label><input id="rateRange" type="range" min=".3" max="1" step=".02" value="${state.settings.rate}">
   <p class="muted" style="font-size:.85em;margin-top:-.2rem">Slow it down to hear each sound clearly. The character highlight follows the same speed.</p>
   ${voicePickerHTML()}
@@ -977,7 +979,7 @@ function bind(){
  bindSpeak();bindSpeed();
  const diff=document.getElementById("settingDifficulty"); if(diff) diff.onchange=e=>{state.difficulty=e.target.value;save()};
  const fr=document.getElementById("fontRange"); if(fr) fr.oninput=e=>{state.settings.font=+e.target.value;document.getElementById("fontVal").textContent=e.target.value+"px";save();render()};
- const vr=document.getElementById("volumeRange"); if(vr) vr.oninput=e=>{state.settings.volume=+e.target.value;save()};
+ const vr=document.getElementById("volumeRange"); if(vr) vr.oninput=e=>setVolume(+e.target.value,"settings");
  const rr=document.getElementById("rateRange"); if(rr) rr.oninput=e=>{state.settings.rate=+e.target.value;document.getElementById("rateVal").textContent=state.settings.rate.toFixed(2)+"×";save()};
  const jv=document.getElementById("jaVoice"); if(jv) jv.onchange=e=>{state.settings.jaVoice=e.target.value;save()};
  const rm=document.getElementById("reducedMotion"); if(rm) rm.onchange=e=>{state.settings.reducedMotion=e.target.checked;save();applySettings()};
@@ -1026,8 +1028,8 @@ function renderSession(){
  wrapViewJapanese();bindRecorder();bindRatings();bindSpeak();bindSpeed();bindBeat();bindRomaji();restoreTimer();rememberStep();
 }
 function speedHTML(){
- const r=+state.settings.rate||.82;
- return `<div class="speed"><span class="speed-label">Speed <b id="speedVal">${r.toFixed(2)}×</b></span><input id="speedRange" type="range" min=".3" max="1" step=".02" value="${r}" aria-label="Speech speed"></div>`;
+ const r=+state.settings.rate||.82, v=Math.round(state.settings.volume*100);
+ return `<div class="speed"><span class="speed-label">Speed <b id="speedVal">${r.toFixed(2)}×</b></span><input id="speedRange" type="range" min=".3" max="1" step=".02" value="${r}" aria-label="Speech speed"><div class="vol"><button type="button" class="vol-knob" id="volKnob" role="slider" aria-label="Speech volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${v}" aria-valuetext="${v} percent" title="Volume ${v}%" style="--v:${state.settings.volume}"><span class="vol-val" aria-hidden="true">${v}</span></button></div></div>`;
 }
 function stepContent(c){
  switch(session.step){
@@ -1202,7 +1204,54 @@ function bindSpeak(){document.querySelectorAll(".speakBtn").forEach(b=>b.onclick
  if(b.dataset.lang){u.lang=b.dataset.lang;const v=speechSynthesis.getVoices().find(v=>v.lang.replace("_","-").toLowerCase().startsWith(b.dataset.lang.slice(0,2)));if(v)u.voice=v}
  speechSynthesis.speak(u)
 })}
-function bindSpeed(){const r=document.getElementById("speedRange");if(!r)return;r.oninput=e=>{state.settings.rate=+e.target.value;const l=document.getElementById("speedVal");if(l)l.textContent=state.settings.rate.toFixed(2)+"×";save();renderTakes()}}
+function bindSpeed(){
+ const r=document.getElementById("speedRange");
+ if(r)r.oninput=e=>{state.settings.rate=+e.target.value;const l=document.getElementById("speedVal");if(l)l.textContent=state.settings.rate.toFixed(2)+"×";save();renderTakes()};
+ const k=document.getElementById("volKnob");if(k)bindVolumeKnob(k);
+}
+function paintVolumeKnob(knob){
+ const pct=Math.round(state.settings.volume*100);
+ knob.style.setProperty("--v",state.settings.volume);
+ knob.setAttribute("aria-valuenow",pct);
+ knob.setAttribute("aria-valuetext",pct+" percent");
+ knob.title="Volume "+pct+"%";
+ const val=knob.querySelector(".vol-val");if(val)val.textContent=pct;
+}
+function setVolume(v){
+ state.settings.volume=Math.max(0,Math.min(1,Math.round(v*20)/20));
+ save();
+ document.querySelectorAll(".vol-knob").forEach(paintVolumeKnob);
+ const sr=document.getElementById("volumeRange");
+ if(sr){sr.value=state.settings.volume;const sl=document.getElementById("volumeVal");if(sl)sl.textContent=Math.round(state.settings.volume*100)+"%"}
+}
+function bindVolumeKnob(knob){
+ paintVolumeKnob(knob);
+ if(knob.dataset.bound)return;
+ knob.dataset.bound="1";
+ let drag=null;
+ knob.addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  try{knob.setPointerCapture(e.pointerId)}catch(_){}
+  drag={x:e.clientX,y:e.clientY,v:+state.settings.volume};
+  knob.classList.add("dragging");
+ });
+ knob.addEventListener("pointermove",e=>{
+  if(!drag)return;
+  const dx=e.clientX-drag.x, dy=drag.y-e.clientY;
+  const d=Math.abs(dy)>=Math.abs(dx)?dy:dx;
+  setVolume(drag.v+d/130);
+ });
+ const end=e=>{if(!drag)return;drag=null;knob.classList.remove("dragging");try{knob.releasePointerCapture(e.pointerId)}catch(_){}};
+ knob.addEventListener("pointerup",end);
+ knob.addEventListener("pointercancel",end);
+ knob.addEventListener("wheel",e=>{e.preventDefault();setVolume(+state.settings.volume+(e.deltaY<0?.05:-.05))},{passive:false});
+ knob.addEventListener("keydown",e=>{
+  const step={ArrowUp:.05,ArrowRight:.05,ArrowDown:-.05,ArrowLeft:-.05,PageUp:.1,PageDown:-.1}[e.key];
+  if(step!==undefined){e.preventDefault();setVolume(+state.settings.volume+step)}
+  else if(e.key==="Home"){e.preventDefault();setVolume(0)}
+  else if(e.key==="End"){e.preventDefault();setVolume(1)}
+ });
+}
 function bindRomaji(){const b=document.getElementById("romajiBtn");if(b)b.onclick=()=>{state.showRomaji=!state.showRomaji;save();renderSession()}}
 function bindBeat(){
  document.querySelectorAll(".diffBtn").forEach(b=>b.onclick=()=>{state.difficulty=b.dataset.diff;save();renderSession()})
