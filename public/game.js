@@ -864,6 +864,19 @@ function save(){localStorage.setItem("aqState",JSON.stringify(state));updateHead
 function updateHeader(){document.getElementById("headerXP").textContent=`${state.xp} XP`}
 function setView(v){currentView=v;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===v));render()}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>setView(b.dataset.view));
+document.getElementById("view").addEventListener("click",e=>{
+ const ch=e.target.closest(".jp-char,.kana-char"); if(!ch) return;
+ const btn=charSpeakButton(ch); if(!btn) return;
+ speechSynthesis.cancel();stopKaraoke();
+ if(ch.classList.contains("kana-char")){btn.click();return}
+ speakJapanese(btn,ch);
+});
+function charSpeakButton(ch){
+ const box=ch.closest(".word,.ja-line,.ja,.kana"); if(!box) return null;
+ const own=box.querySelector(".speakBtn[data-lang]"); if(own) return own;
+ const word=box.closest(".word");
+ return word?word.querySelector(".speakBtn[data-lang]"):null;
+}
 
 function render(){
  applySettings();
@@ -872,6 +885,7 @@ function render(){
  if(currentView==="alphabet") root.innerHTML=alphabetHTML();
  if(currentView==="progress") root.innerHTML=progressHTML();
  if(currentView==="settings") root.innerHTML=settingsHTML();
+ wrapViewJapanese();
  bind();
 }
 function homeHTML(){
@@ -923,7 +937,7 @@ function alphabetHTML(){
  return `<section class="hero">
   <p class="muted">Extra practice · outside the numbered days</p>
   <h1>Learn the Japanese alphabet.</h1>
-  <p class="muted">Hiragana and katakana are two ways of writing the same sounds. Each letter is one sound. Press Hear, then say it back.</p>
+  <p class="muted">Hiragana and katakana are two ways of writing the same sounds. Each letter is one sound. Tap a letter or press Hear, then say it back.</p>
  </section>
  <section class="card">
   <div class="row">${Object.entries(kanaCharts).map(([key,c])=>`<button class="kana-script ${script===key?"primary":"secondary"}" data-script="${key}" aria-pressed="${script===key}">${c.name} ${c.native}</button>`).join("")}</div>${speedHTML()}
@@ -1009,7 +1023,7 @@ function renderSession(){
  const st=document.getElementById("startTimer");if(st) st.onclick=()=>startTimer(seconds);
  const ns=document.getElementById("nextStage");if(ns) ns.onclick=()=>goToStep(session.step+1);
  const cd=document.getElementById("completeDay");if(cd) cd.onclick=completeDay;
- bindRecorder();bindRatings();bindSpeak();bindSpeed();bindBeat();bindRomaji();restoreTimer();rememberStep();
+ wrapViewJapanese();bindRecorder();bindRatings();bindSpeak();bindSpeed();bindBeat();bindRomaji();restoreTimer();rememberStep();
 }
 function speedHTML(){
  const r=+state.settings.rate||.82;
@@ -1019,9 +1033,9 @@ function stepContent(c){
  switch(session.step){
   case 0:return `<p class="muted">Move gently. Stop if anything hurts.</p><div class="exercise-box">${c.warmup.map((x,i)=>`<p><b>${i+1}.</b> ${x}</p>`).join("")}</div><div class="timer" id="timer">1:00</div>`;
   case 1:return `<p>Target: <span class="target">${c.target}</span></p><h3>Syllables</h3><div class="words">${c.syllables.map(w=>`<span class="word">${w}</span>`).join("")}</div><h3 style="margin-top:18px">Practice words</h3><div class="words">${c.words.map((w,i)=>{const j=c.ja&&c.ja[i];return `<span class="word">${w}${j?`<span class="ja">${j}</span>`:""}${state.showRomaji&&c.romaji&&c.romaji[i]?`<span class="romaji">${c.romaji[i]}</span>`:""}${j?`<button class="word-speak speakBtn" data-speak="${j}" data-lang="ja-JP" aria-label="Hear ${j} in Japanese">Hear</button>`:""}</span>`}).join("")}</div><div class="row" style="margin-top:15px;flex-wrap:wrap"><button class="secondary speakBtn" data-speak="${c.words.join(", ")}">Hear an example</button><button class="secondary speakBtn" data-speak="${c.ja.join("、")}" data-lang="ja-JP">Hear in Japanese</button><button class="secondary" id="romajiBtn">${state.showRomaji?"Hide romaji":"Show romaji"}</button></div>${speedHTML()}<div class="timer" id="timer">2:00</div>`;
-  case 2:return `<p class="muted">Read slowly once. Repeat with a natural pace.</p><div class="exercise-box">${c.sentences.map((s,i)=>`<div class="line"><p>${highlight(s,c.target)}</p><p class="ja-line">${c.sentencesJa[i]}<button class="line-speak speakBtn" data-speak="${c.sentencesJa[i]}" data-lang="ja-JP" aria-label="Hear sentence ${i+1} in Japanese">Hear</button></p>${state.showRomaji&&c.sentencesRomaji?`<p class="romaji-line">${c.sentencesRomaji[i]}</p>`:""}</div>`).join("")}</div><div class="row" style="flex-wrap:wrap"><button class="secondary speakBtn" data-speak="${c.sentences.join(" ")}">Replay example</button><button class="secondary speakBtn" data-speak="${c.sentencesJa.join("")}" data-lang="ja-JP">Hear in Japanese</button><button class="secondary" id="romajiBtn">${state.showRomaji?"Hide romaji":"Show romaji"}</button></div>${speedHTML()}<div class="recorder" style="margin-top:16px"><button id="recordBtn" class="primary">Start recording</button><div class="record-status" id="recordStatus"></div><div id="abPanel"></div></div><div class="timer" id="timer">2:00</div>`;
+  case 2:return `<p class="muted">Read slowly once. Repeat with a natural pace. Tap any character to hear the line from that character.</p><div class="exercise-box">${c.sentences.map((s,i)=>`<div class="line"><p>${highlight(s,c.target)}</p><p class="ja-line">${c.sentencesJa[i]}<button class="line-speak speakBtn" data-speak="${c.sentencesJa[i]}" data-lang="ja-JP" aria-label="Hear sentence ${i+1} in Japanese">Hear</button></p>${state.showRomaji&&c.sentencesRomaji?`<p class="romaji-line">${c.sentencesRomaji[i]}</p>`:""}</div>`).join("")}</div><div class="row" style="flex-wrap:wrap"><button class="secondary speakBtn" data-speak="${c.sentences.join(" ")}">Replay example</button><button class="secondary speakBtn" data-speak="${c.sentencesJa.join("")}" data-lang="ja-JP">Hear in Japanese</button><button class="secondary" id="romajiBtn">${state.showRomaji?"Hide romaji":"Show romaji"}</button></div>${speedHTML()}<div class="recorder" style="margin-top:16px"><button id="recordBtn" class="primary">Start recording</button><div class="record-status" id="recordStatus"></div><div id="abPanel"></div></div><div class="timer" id="timer">2:00</div>`;
   case 3:return `<p>Speak with the pulse:</p><div class="exercise-box"><h2 style="text-align:center">${c.rhythm}</h2><div class="beatline">${[0,1,2,3].map(i=>`<span class="beat"></span>`).join("")}</div><button class="secondary" id="beatBtn">Start rhythm guide</button></div><div class="timer" id="timer">2:00</div>`;
-  case 4:return `<div class="row">${["Calm","Confident","Performer"].map(d=>`<button class="${state.difficulty===d?"primary":"secondary"} diffBtn" data-diff="${d}">${d}</button>`).join("")}<button class="secondary" id="romajiBtn">${state.showRomaji?"Hide romaji":"Show romaji"}</button></div><div class="exercise-box"><p id="performanceText">${c.passages[state.difficulty]}</p><p class="ja-line">${c.passagesJa[state.difficulty]}<button class="line-speak speakBtn" data-speak="${c.passagesJa[state.difficulty]}" data-lang="ja-JP" aria-label="Hear the passage in Japanese">Hear</button></p>${state.showRomaji&&c.passagesRomaji?`<p class="romaji-line">${c.passagesRomaji[state.difficulty]}</p>`:""}</div><div class="row" style="flex-wrap:wrap"><button class="secondary speakBtn" data-speak="${c.passages[state.difficulty]}">Hear example</button><button class="secondary speakBtn" data-speak="${c.passagesJa[state.difficulty]}" data-lang="ja-JP">Hear in Japanese</button></div>${speedHTML()}<div class="recorder" style="margin-top:16px"><button id="recordBtn" class="primary">Record performance</button><div class="record-status" id="recordStatus"></div><div id="abPanel"></div></div><p class="muted"><b>Bonus:</b> ${c.tongue}</p><div class="timer" id="timer">1:00</div>`;
+  case 4:return `<div class="row">${["Calm","Confident","Performer"].map(d=>`<button class="${state.difficulty===d?"primary":"secondary"} diffBtn" data-diff="${d}">${d}</button>`).join("")}<button class="secondary" id="romajiBtn">${state.showRomaji?"Hide romaji":"Show romaji"}</button></div><p class="muted">Tap a character in the Japanese passage to hear it from that character.</p><div class="exercise-box"><p id="performanceText">${c.passages[state.difficulty]}</p><p class="ja-line">${c.passagesJa[state.difficulty]}<button class="line-speak speakBtn" data-speak="${c.passagesJa[state.difficulty]}" data-lang="ja-JP" aria-label="Hear the passage in Japanese">Hear</button></p>${state.showRomaji&&c.passagesRomaji?`<p class="romaji-line">${c.passagesRomaji[state.difficulty]}</p>`:""}</div><div class="row" style="flex-wrap:wrap"><button class="secondary speakBtn" data-speak="${c.passages[state.difficulty]}">Hear example</button><button class="secondary speakBtn" data-speak="${c.passagesJa[state.difficulty]}" data-lang="ja-JP">Hear in Japanese</button></div>${speedHTML()}<div class="recorder" style="margin-top:16px"><button id="recordBtn" class="primary">Record performance</button><div class="record-status" id="recordStatus"></div><div id="abPanel"></div></div><p class="muted"><b>Bonus:</b> ${c.tongue}</p><div class="timer" id="timer">1:00</div>`;
   case 5:return `<p>${c.reflection}</p>${ratingHTML("clarity","Clarity")}${ratingHTML("comfort","Comfort")}${ratingHTML("difficulty","Difficulty")}${ratingHTML("confidence","Confidence")}<div class="exercise-box"><b>Guide feedback</b><p>${c.feedback}</p></div>`;
  }
 }
@@ -1058,6 +1072,9 @@ function wrapJapanese(el){
  });
  el.dataset.karaoke="1";
  return [...el.querySelectorAll(".jp-char")];
+}
+function wrapViewJapanese(){
+ document.querySelectorAll("#view .ja-line,#view .ja").forEach(el=>{if(!el.dataset.karaoke) wrapJapanese(el)});
 }
 function karaokeTargets(btn){
  if(btn.classList.contains("word-speak")) return [...btn.parentElement.querySelectorAll(".ja")];
@@ -1144,13 +1161,45 @@ function startKaraoke(chars,rate,text){
   }
  };
 }
+function speechStartAt(text,chars,el){
+ const idx=chars.indexOf(el); if(idx<0) return null;
+ let j=0;
+ for(let i=0;i<text.length&&j<chars.length;i++){
+  if(text[i]!==chars[j].textContent) continue;
+  if(j===idx) return {text:text.slice(i),chars:chars.slice(idx)};
+  j++;
+ }
+ return null;
+}
+function speakJapanese(b,fromEl){
+ if(!jaVoices().length){showVoiceNotice();return}
+ const rate=+(state.settings.rate||.82);
+ let text=b.dataset.speak||"";
+ let chars=[].concat(...karaokeTargets(b).map(wrapJapanese));
+ if(fromEl&&text&&chars.length){
+  const at=speechStartAt(text,chars,fromEl);
+  if(at) text=at.text,chars=at.chars;
+ }
+ const u=new SpeechSynthesisUtterance(text);
+ u.lang=b.dataset.lang||"ja-JP"; u.rate=rate; u.volume=state.settings.volume;
+ const voice=jaVoice(); if(voice) u.voice=voice;
+ if(chars.length){
+  const karaoke=startKaraoke(chars,rate,text),token=karaokeToken;
+  let started=false;
+  u.onstart=()=>{started=true;karaoke.begin()};
+  setTimeout(()=>{if(!started)karaoke.begin()},400);
+  u.onboundary=e=>{if(e&&typeof e.charIndex==="number")karaoke.boundary(e.charIndex,e)};
+  u.onend=()=>{if(token===karaokeToken)stopKaraoke()};
+  u.onerror=()=>{if(token===karaokeToken)stopKaraoke()};
+ }
+ speechSynthesis.speak(u)
+}
 function bindSpeak(){document.querySelectorAll(".speakBtn").forEach(b=>b.onclick=()=>{
  speechSynthesis.cancel();stopKaraoke();
  const ja=!!(b.dataset.lang&&b.dataset.lang.toLowerCase().startsWith("ja"));
- if(ja&&!jaVoices().length){showVoiceNotice();return}
+ if(ja){speakJapanese(b);return}
  const u=new SpeechSynthesisUtterance(b.dataset.speak);u.rate=state.settings.rate||.82;u.volume=state.settings.volume;
- if(b.dataset.lang){u.lang=b.dataset.lang;const v=ja?jaVoice():speechSynthesis.getVoices().find(v=>v.lang.replace("_","-").toLowerCase().startsWith(b.dataset.lang.slice(0,2)));if(v)u.voice=v}
- if(ja){const chars=[].concat(...karaokeTargets(b).map(wrapJapanese));if(chars.length){const karaoke=startKaraoke(chars,u.rate,b.dataset.speak),token=karaokeToken;let started=false;u.onstart=()=>{started=true;karaoke.begin()};setTimeout(()=>{if(!started)karaoke.begin()},400);u.onboundary=e=>{if(e&&typeof e.charIndex==="number")karaoke.boundary(e.charIndex,e)};u.onend=()=>{if(token===karaokeToken)stopKaraoke()};u.onerror=()=>{if(token===karaokeToken)stopKaraoke()}}}
+ if(b.dataset.lang){u.lang=b.dataset.lang;const v=speechSynthesis.getVoices().find(v=>v.lang.replace("_","-").toLowerCase().startsWith(b.dataset.lang.slice(0,2)));if(v)u.voice=v}
  speechSynthesis.speak(u)
 })}
 function bindSpeed(){const r=document.getElementById("speedRange");if(!r)return;r.oninput=e=>{state.settings.rate=+e.target.value;const l=document.getElementById("speedVal");if(l)l.textContent=state.settings.rate.toFixed(2)+"×";save();renderTakes()}}

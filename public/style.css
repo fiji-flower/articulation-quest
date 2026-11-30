@@ -72,7 +72,9 @@ h2{font-size:1.35rem} h3{font-size:1rem;color:var(--accent2);text-transform:uppe
 .line-speak{margin-left:8px;padding:.1rem .4rem;vertical-align:middle}
 .word-speak:hover,.line-speak:hover{background:rgba(85,216,255,.22)}
 .ja-line{margin:.15rem 0;font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;color:var(--muted);font-size:.95em;line-height:1.5}
-.jp-char{transition:color .07s ease,background .07s ease,text-shadow .07s ease;border-radius:6px}
+.jp-char{transition:color .07s ease,background .07s ease,text-shadow .07s ease;border-radius:6px;cursor:pointer}
+.jp-char:not(.speaking):hover{background:rgba(255,182,193,.14);color:#ffd0da}
+.kana-char{cursor:pointer}
 .jp-char.speaking{color:#ffb6c1;background:rgba(255,182,193,.16);text-shadow:0 0 12px rgba(255,182,193,.75),0 0 4px rgba(255,182,193,.55)}.romaji-line{margin:.1rem 0;color:var(--muted);font-style:italic;font-size:.86em;line-height:1.4;opacity:.85}
 .target{color:var(--warn);font-weight:900}.beatline{display:flex;gap:10px;justify-content:center;margin:24px 0}
 .beat{width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.18)}.beat.active{background:var(--accent2);box-shadow:0 0 22px var(--accent2)}
